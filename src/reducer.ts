@@ -190,6 +190,25 @@ export function formikReimaginedReducer<Values extends object>(
   }
 }
 
+/** Values whose JSON form is equal exactly when they are `===`. */
+function isJsonPrimitive(value: unknown) {
+  return (
+    typeof value === 'string' ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
+function valueEquals(value: unknown, initialValue: unknown) {
+  if (value === initialValue) {
+    return true;
+  }
+  if (isJsonPrimitive(value) && isJsonPrimitive(initialValue)) {
+    return false;
+  }
+  return JSON.stringify(value) === JSON.stringify(initialValue);
+}
+
 /**
  * Returns state with replaced values and touched
  * touched is a new object with all the changed property values compared to initial values set to true.
@@ -209,11 +228,7 @@ function setValuesAndTouched<Values extends object>(
   const touched: { [field: string]: boolean } = resetInitialValues
     ? {}
     : Object.keys(values).reduce((prev, c) => {
-        const valueEquals =
-          (values as any)[c] === (initialValues as any)[c] ||
-          JSON.stringify((values as any)[c]) ===
-            JSON.stringify((initialValues as any)[c]);
-        if (!valueEquals) {
+        if (!valueEquals((values as any)[c], (initialValues as any)[c])) {
           prev[c] = true;
         }
         return prev;
