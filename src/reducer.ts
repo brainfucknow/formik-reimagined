@@ -250,11 +250,49 @@ function aggregate<T, V>(maps: Map<T, V>[]) {
   );
 }
 
+export interface ErrorReducerOptions {
+  validateChangedFieldOnly?: boolean;
+}
+
+const schemaErrorsByState = new WeakMap<object, FormikReimaginedErrors>();
+
+function isUnderField(key: string, field: string) {
+  return (
+    key === field || key.startsWith(field + '.') || key.startsWith(field + '[')
+  );
+}
+
+function validateSchema<Values extends object>(
+  validationSchema: ObjectSchema<Values>,
+  state: FormikReimaginedState<Values>,
+  nextState: FormikReimaginedState<Values>,
+  msg: Message,
+  validateChangedFieldOnly: boolean
+): FormikReimaginedErrors {
+  const previous = schemaErrorsByState.get(state);
+  if (
+    !validateChangedFieldOnly ||
+    msg.type !== 'SET_FIELD_VALUE' ||
+    !previous
+  ) {
+    return runValidationSchema(validationSchema, nextState.values);
+  }
+  const field = msg.payload.field;
+  const errors: FormikReimaginedErrors = new Map(
+    Array.from(previous).filter(([key]) => !isUnderField(key, field))
+  );
+  runValidationSchema(validationSchema, nextState.values, field).forEach(
+    (message, key) => errors.set(key, message)
+  );
+  return errors;
+}
+
 export function formikReimaginedErrorReducer<Values extends object>(
   validationSchema: ObjectSchema<Values> | undefined,
   validate:
     | { (values: Values, field?: string): FormikReimaginedErrors }
-    | undefined
+    | undefined,
+  { validateChangedFieldOnly = false }: ErrorReducerOptions = {}
 ) {
   return function formikReimaginedErrorReducer(
     state: FormikReimaginedState<Values>,
@@ -263,8 +301,17 @@ export function formikReimaginedErrorReducer<Values extends object>(
     const nextState =
       msg.type === 'SET_ERRORS' ? state : formikReimaginedReducer(state, msg);
     const errors: FormikReimaginedErrors[] = [];
-    if (validationSchema) {
-      errors.push(runValidationSchema(validationSchema, nextState.values));
+    const schemaErrors = validationSchema
+      ? validateSchema(
+          validationSchema,
+          state,
+          nextState,
+          msg,
+          validateChangedFieldOnly
+        )
+      : undefined;
+    if (schemaErrors) {
+      errors.push(schemaErrors);
     }
     if (validate) {
       errors.push(runValidateHandler(validate, nextState.values));
@@ -272,10 +319,14 @@ export function formikReimaginedErrorReducer<Values extends object>(
     if (msg.type === 'SET_ERRORS') {
       errors.push(msg.payload);
     }
-    return {
+    const result = {
       ...nextState,
       errors: aggregate(errors),
       errorsSet: msg.type === 'SET_ERRORS',
     };
+    if (schemaErrors) {
+      schemaErrorsByState.set(result, schemaErrors);
+    }
+    return result;
   };
 }

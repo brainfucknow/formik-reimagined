@@ -41,6 +41,15 @@ features are intentionally dropped:
 - No nested-path (`a.b[0].c`) `name` handling — `name` maps directly to a top
   level key of the form values.
 
+## `validateChangedFieldOnly`
+
+By default every change re-runs the whole `validationSchema`. For large
+schemas, pass `validateChangedFieldOnly: true` to `withFormikReimagined`: when
+one field changes, only that field's part of the schema runs and the other
+fields keep their errors. Rules that read other fields (`when`, `ref`,
+`this.parent`) are then not re-run when those other fields change, so leave it
+off for such schemas.
+
 ## Attribution
 
 This library is a fork that is, in large parts, based on

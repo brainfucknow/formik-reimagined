@@ -19,6 +19,14 @@ export interface FormikReimaginedConfig<
    * Validation function. Must return an error object where that object keys map to corresponding value.
    */
   validate?: (values: Values, field?: string) => FormikReimaginedErrors;
+
+  /**
+   * When a single field changes, run `validationSchema` for that field only
+   * and keep the other fields' schema errors. Much faster for large schemas,
+   * but rules that read other fields (`when`, `ref`, `this.parent`) are not
+   * re-run when those other fields change. Default `false`.
+   */
+  validateChangedFieldOnly?: boolean;
 }
 
 /**

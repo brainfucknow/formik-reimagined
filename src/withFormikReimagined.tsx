@@ -49,6 +49,7 @@ export function withFormikReimagined<
   },
   validate,
   validationSchema,
+  validateChangedFieldOnly = false,
 }: WithFormikReimaginedConfig<
   OuterProps,
   Values
@@ -78,7 +79,8 @@ export function withFormikReimagined<
             validationSchema != null && !isFunction(validationSchema)
               ? validationSchema
               : undefined,
-            validate
+            validate,
+            { validateChangedFieldOnly }
           );
       const initialValues = mapPropsToValues(props);
       const [state, dispatch] = React.useReducer(reducer, {

@@ -49,7 +49,7 @@ export function runValidationSchema<Values extends object>(
     : validationSchema;
   try {
     if (field && schema.validateSyncAt) {
-      schema.validateSyncAt(field, values);
+      schema.validateSyncAt(field, values, { abortEarly: false });
     } else {
       validateYupSchema(values, schema);
     }

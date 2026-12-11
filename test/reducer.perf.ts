@@ -311,6 +311,31 @@ describe('reducer performance', () => {
       );
     });
 
+    it('validates only the changed field with validateChangedFieldOnly', () => {
+      const reducer = formikReimaginedErrorReducer<ListValues>(
+        schema,
+        undefined,
+        { validateChangedFieldOnly: true }
+      );
+      const messages: Message[] = typeIntoTitle(50).map((msg, index) =>
+        msg.type === 'SET_FIELD_VALUE' && index === 49
+          ? { ...msg, payload: { ...msg.payload, value: '' } }
+          : msg
+      );
+      let state = createListState(200);
+      expectWithinBudget(
+        '50 x SET_FIELD_VALUE + yup changed field only, 200 rows',
+        () => {
+          state = dispatchAll(reducer, createListState(200), messages);
+        },
+        250
+      );
+
+      expect(state.errors).toEqual(
+        new Map([['title', 'title is a required field']])
+      );
+    });
+
     it('scales linearly with the number of rows', () => {
       const reducer = formikReimaginedErrorReducer<ListValues>(
         schema,
